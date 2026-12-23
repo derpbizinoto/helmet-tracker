@@ -1,0 +1,570 @@
+/* Helmet Tracker — Violet Terminal 2.0 (tema Clássico), igual às outras extensões Helmet.
+   Tokens e componentes copiados do Helmet Cutter (mesmos valores de helmet-site/src/styles/tokens.css).
+   Fontes: Geo (só o nome do plugin, em caixa alta) e Roboto (todo o resto), embutidas em ../fonts. */
+
+@font-face { font-family: "Geo"; src: url("../fonts/Geo-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Roboto"; src: url("../fonts/Roboto-Light.ttf") format("truetype"); font-weight: 300; }
+@font-face { font-family: "Roboto"; src: url("../fonts/Roboto-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Roboto"; src: url("../fonts/Roboto-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Roboto"; src: url("../fonts/Roboto-SemiBold.ttf") format("truetype"); font-weight: 600; }
+@font-face { font-family: "Roboto"; src: url("../fonts/Roboto-Bold.ttf") format("truetype"); font-weight: 700; }
+
+:root {
+    /* Tokens (C.*) */
+    --bg: #100B18;
+    --surface: #191222;
+    --elevated: #221831;
+    --line: #34204D;
+    --hover-line: #4C3270;
+    --primary: #8950D9;
+    --primary-hover: #7744BC;
+    --accent: #C8A8F5;
+    --text: #F5F1FA;
+    --text2: #B9A8CB;
+    --success: #64D6A2;
+    --warning: #F2C36B;
+    --danger: #FF6F91;
+    --info: #78B7FF;
+
+    /* Degradês do tema clássico: um pouco mais claro em cima, mais escuro embaixo */
+    --window-bg: linear-gradient(180deg, #160F22 0%, #0C0812 100%);
+    --panel-fill: linear-gradient(180deg, #1E1529 0%, #150F1D 100%);
+    --card-fill: linear-gradient(160deg, #1F162B 0%, #17101F 100%);
+    --popup-fill: linear-gradient(180deg, #2A1E3C 0%, #1F162D 100%);
+    --brand-fill: linear-gradient(90deg, #FFFFFF 0%, #C8A8F5 100%);
+    --nav-selected: linear-gradient(90deg, #5B3592 0%, #3E2760 55%, #34204D 100%);
+    /* brilho na metade de cima dos botões preenchidos */
+    --button-sheen: linear-gradient(180deg,
+        rgba(255, 255, 255, 0.20) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0) 51%,
+        rgba(0, 0, 0, 0.10) 100%);
+
+    --font-ui: "Roboto", "Segoe UI", Arial, sans-serif;
+    --font-brand: "Geo", "Segoe UI", sans-serif;
+    --font-mono: "Cascadia Mono", Consolas, monospace;
+
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 10px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+
+    /* Motion (Shared.xaml): rápido 150 ms, ease-out */
+    --motion-fast: 0.15s cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+    margin: 0;
+    color: var(--text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.4;
+    display: flex;
+    flex-direction: column;
+    -webkit-font-smoothing: antialiased;
+    /* AppBackdrop: dois brilhos violetas suaves e parados sobre o degradê da janela */
+    background:
+        radial-gradient(ellipse 60% 55% at 85% 0%, rgba(137, 80, 217, 0.15), rgba(137, 80, 217, 0) 100%),
+        radial-gradient(ellipse 50% 50% at 10% 100%, rgba(200, 168, 245, 0.10), rgba(200, 168, 245, 0) 100%),
+        var(--window-bg);
+    background-color: #0C0812;
+}
+
+/* ---------- ícones (Lucide) ---------- */
+
+.icon {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+/* ---------- cabeçalho ---------- */
+
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    margin-bottom: var(--space-3);
+    flex: 0 0 auto;              /* fica parado no topo; só a .content rola */
+    /* mesma faixa do Helmet DL: PanelFill + linha embaixo */
+    background: var(--panel-fill);
+    border-bottom: 1px solid var(--line);
+}
+
+.brand { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+
+.brand-logo {
+    height: 36px;
+    width: auto;
+    flex: 0 0 auto;
+    display: block;
+}
+
+.brand-text { min-width: 0; }
+
+/* "HELMET TRACKER" em Geo com o degradê BrandFill (branco -> lilás) */
+h1 {
+    margin: 0;
+    font-family: var(--font-brand);
+    font-weight: 400;
+    font-size: 23px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    background: var(--brand-fill);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+.seq-info {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--text2);
+    cursor: pointer;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.seq-info:hover { color: var(--text); }
+
+/* ---------- área principal ---------- */
+
+.content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 var(--space-4) var(--space-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+}
+
+.card {
+    background: var(--card-fill);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: var(--space-4);
+}
+
+.card-title {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: var(--space-3);
+    min-height: 28px;
+}
+.card-title > .icon { color: var(--accent); }
+
+/* Overline do Helmet Desk: 11 px, Roboto Bold, cor secundária */
+.group-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin: var(--space-4) 0 6px;
+}
+.card-body > :first-child { margin-top: 0; }
+
+.hint {
+    margin: var(--space-2) 0 0;
+    font-size: 12px;
+    color: var(--text2);
+}
+
+/* ---------- foco (FocusRing: contorno Accent) ---------- */
+
+button:focus { outline: none; }
+button:focus-visible,
+select:focus-visible,
+.segmented input:focus-visible + span,
+.switch input:focus-visible + .slider-ui,
+input[type="range"]:focus-visible {
+    outline: 1.5px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* ---------- botões ---------- */
+
+button {
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    height: 36px;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    border: 1px solid transparent;
+    transition: background-color var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast), opacity var(--motion-fast);
+}
+.btn:active:not(:disabled), .icon-btn:active:not(:disabled) { transform: scale(0.97); }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* PrimaryButton: cor sólida + brilho estático por cima */
+.btn-primary {
+    background-color: var(--primary);
+    background-image: var(--button-sheen);
+    color: #fff;
+}
+.btn-primary:hover:not(:disabled) { background-color: var(--primary-hover); }
+
+/* SecondaryButton */
+.btn-secondary {
+    background-color: var(--surface);
+    border-color: var(--line);
+}
+.btn-secondary:hover:not(:disabled) { background-color: var(--elevated); }
+
+/* DangerButton */
+.btn-danger {
+    background-color: var(--danger);
+    background-image: var(--button-sheen);
+    color: var(--bg);
+    padding: 0 var(--space-3);
+}
+.btn-danger:hover:not(:disabled) { background-color: #F2557C; }
+
+/* IconButton / GhostButton */
+.icon-btn {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    transition: background-color var(--motion-fast), color var(--motion-fast), transform var(--motion-fast);
+}
+.icon-btn:hover:not(:disabled) { background: var(--line); color: var(--text); }
+.icon-btn.sm { width: 26px; height: 26px; border-radius: var(--radius-sm); }
+.icon-btn.sm .icon { width: 14px; height: 14px; }
+
+/* ---------- controle segmentado (SegBox + SegButton) ---------- */
+
+.segmented {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+}
+.segmented label { flex: 1; position: relative; cursor: pointer; }
+.segmented input { position: absolute; opacity: 0; pointer-events: none; }
+.segmented span {
+    display: block;
+    text-align: center;
+    padding: 6px var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text2);
+    white-space: nowrap;
+    transition: background var(--motion-fast), color var(--motion-fast);
+}
+.segmented label:hover span { color: var(--text); }
+/* selecionado: o mesmo violeta que esmaece do item ativo da barra lateral */
+.segmented input:checked + span {
+    background: var(--nav-selected);
+    color: var(--text);
+    font-weight: 600;
+}
+
+/* ---------- interruptor (Switch) ---------- */
+
+.switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+    cursor: pointer;
+}
+.switch-text { font-size: 13px; }
+.switch-text small { display: block; font-size: 12px; color: var(--text2); }
+
+.switch { position: relative; width: 38px; height: 22px; flex: 0 0 auto; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .slider-ui {
+    position: absolute;
+    inset: 0;
+    background: var(--line);
+    border-radius: 11px;
+    transition: background-color var(--motion-fast);
+}
+.switch .slider-ui::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text2);
+    transition: transform var(--motion-fast), background-color var(--motion-fast);
+}
+.switch input:checked + .slider-ui { background: var(--primary); }
+.switch input:checked + .slider-ui::after { transform: translateX(16px); background: #fff; }
+
+/* ---------- campos ---------- */
+
+.field { margin-bottom: var(--space-4); }
+.field.last { margin-bottom: 0; }
+
+.field-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: 6px;
+}
+/* FieldLabel: 12 px, SemiBold, cor secundária */
+.field-head label { font-size: 12px; font-weight: 600; color: var(--text2); }
+/* número em Pill (Elevated, raio 6) com algarismos alinhados */
+.field-head .value {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text);
+    background: var(--elevated);
+    border-radius: var(--radius-sm);
+    padding: 1px 6px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.two-col { display: flex; gap: var(--space-4); }
+.two-col > .field { flex: 1; min-width: 0; }
+
+/* ComboBox / TextBox: Surface, borda Line, raio 8, foco Accent */
+.input {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-family: inherit;
+    font-size: 12.5px;
+    height: 28px;
+    padding: 0 var(--space-2);
+    transition: border-color var(--motion-fast);
+}
+.input:hover { border-color: var(--hover-line); }
+.input:focus { outline: none; border-color: var(--accent); }
+.input option { background: var(--elevated); color: var(--text); }
+
+/* ---------- Helmet Tracker: Fase 0 ---------- */
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-4);
+}
+.actions .btn { flex: 1 1 120px; }
+
+.confirm-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
+    background: rgba(242, 195, 107, 0.08);
+}
+.confirm-bar[hidden] { display: none; }
+.confirm-bar > .icon { color: var(--warning); }
+.confirm-text { flex: 1 1 200px; font-size: 12.5px; }
+.confirm-actions { display: flex; gap: var(--space-2); }
+.confirm-actions .btn { height: 30px; }
+
+.title-tools { margin-left: auto; display: flex; gap: 2px; }
+
+.report {
+    margin: 0;
+    padding: var(--space-3);
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    line-height: 1.5;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: 340px;
+    overflow: auto;
+    user-select: text;
+}
+.report.small { font-size: 10.5px; color: var(--text2); }
+.report.log { max-height: 180px; }
+
+.raw { margin-top: var(--space-3); }
+.raw summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    margin-bottom: var(--space-2);
+}
+.raw summary:hover { color: var(--text); }
+
+.content { padding-top: 0; }
+
+/* ---------- Fase 2: carregar trecho ---------- */
+
+.btn-sm { height: 28px; padding: 0 var(--space-3); font-size: 12px; flex: 0 0 auto; }
+
+.note { display: flex; gap: var(--space-2); margin-top: 0; }
+.note .icon { color: var(--warning); flex: 0 0 auto; margin-top: 1px; }
+.note b, .info-text b { color: var(--text); font-weight: 600; }
+
+.info-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: var(--space-3);
+}
+.info-text { font-size: 12px; color: var(--text2); min-width: 0; overflow-wrap: anywhere; }
+
+.content > .confirm-bar { margin-top: 0; }
+.tools > summary { cursor: pointer; margin-bottom: 0; }
+.tools[open] > summary { margin-bottom: var(--space-3); }
+
+/* ---------- Fase 3: painel de tracking ---------- */
+
+[hidden] { display: none !important; }
+
+.content > * { flex: 0 0 auto; }
+
+.steps { display: flex; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.step {
+    flex: 1 1 0;
+    padding-top: var(--space-2);
+    border-top: 2px solid var(--line);
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--text2);
+    text-align: center;
+}
+.step.now { border-color: var(--primary); color: var(--text); }
+.step.done { border-color: var(--success); }
+
+.notice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
+    background: linear-gradient(rgba(242, 195, 107, 0.10), rgba(242, 195, 107, 0.10)), var(--elevated);
+    /* fica visível mesmo com o painel rolado até o vídeo */
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    font-size: 12.5px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.notice > span { flex: 1; }
+.notice > .icon { color: var(--warning); flex: 0 0 auto; margin-top: 2px; }
+.notice.error { border-color: var(--danger); background: linear-gradient(rgba(255, 111, 145, 0.12), rgba(255, 111, 145, 0.12)), var(--elevated); }
+.notice.error > .icon { color: var(--danger); }
+
+.stage {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    max-height: 62vh;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    touch-action: none;
+}
+.bar { display: block; width: 100%; height: 26px; margin-top: var(--space-2); cursor: pointer; touch-action: none; }
+
+.info-text.strong { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+#poseInfo { min-height: 18px; font-variant-numeric: tabular-nums; }
+
+.transport { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-2); }
+.transport .btn { padding: 0 var(--space-2); min-width: 32px; }
+.transport .spacer { flex: 1; }
+#hint { min-height: 54px; margin-bottom: var(--space-2); }
+#hint.warn {
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--warning);
+    border-radius: var(--radius-md);
+    background: rgba(242, 195, 107, 0.08);
+    color: var(--text);
+}
+#btnBack, #btnForward { flex: 1 1 165px; }
+
+.progress-row { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.progress-row .info-text { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.progress { flex: 1; height: 6px; border-radius: 3px; background: var(--elevated); overflow: hidden; }
+.progress-fill { height: 100%; width: 0; background: var(--primary); }
+
+.actions.slim { margin-top: var(--space-2); }
+.actions.slim .btn { flex: 1 1 90px; }
+.sub + .sub { margin-top: var(--space-4); }
+
+/* ---------- Fase 4: aplicar ---------- */
+
+.checks { margin-top: var(--space-3); }
+.sliders { margin-top: var(--space-4); }
+input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 18px;
+    background: transparent;
+    margin: 0;
+    cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--line);
+    border-radius: 2px;
+}
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-radius: 50%;
+    background-color: var(--primary);
+    background-image: var(--button-sheen);
+    border: 2px solid var(--text);
+    transition: background-color var(--motion-fast);
+}
+input[type="range"]:hover::-webkit-slider-thumb { background-color: var(--primary-hover); }
+input[type="range"]:focus { outline: none; }

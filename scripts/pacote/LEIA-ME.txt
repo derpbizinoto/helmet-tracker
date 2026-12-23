@@ -1,0 +1,37 @@
+HELMET TRACKER {VERSAO}
+Motion tracking para textos, imagens e MOGRTs no Adobe Premiere Pro.
+
+O QUE PRECISA
+  Windows 10 ou 11 de 64 bits e Premiere Pro 25 ou mais novo (testado no 26.5).
+  Não precisa instalar Python nem mais nada. Não usa internet.
+
+INSTALAR
+  1. Feche o Premiere.
+  2. Botão direito no .zip > Extrair tudo.
+  3. Na pasta extraída, clique duas vezes em instalar.bat.
+     Se o Windows mostrar "O Windows protegeu o computador", clique em
+     Mais informações > Executar assim mesmo.
+  4. Abra o Premiere: Janela > Extensões > Helmet Tracker.
+
+ATUALIZAR
+  Faça o mesmo com o .zip novo. Backups e preset são mantidos.
+
+DESINSTALAR
+  Feche o Premiere e clique duas vezes em desinstalar.bat.
+
+USAR
+  1. Marque in e out no trecho e oculte o gráfico que vai receber o movimento.
+  2. Carregar trecho.
+  3. Desenhe uma caixa em volta de algo com detalhes e clique em Rastrear.
+  4. Mostre o gráfico, ponha o playhead em um frame rastreado, posicione o
+     gráfico e deixe-o selecionado.
+  5. Aplicar.
+  Para desfazer, use o botão Restaurar, não Ctrl+Z.
+
+SE ALGO DER ERRADO
+  No painel, abra "Detalhes técnicos e log". O log fica em:
+  %APPDATA%\Helmet Tracker\logs\helmet-tracker.log
+
+LICENÇAS
+  O Helmet Tracker é gratuito e de código aberto (licença MIT, arquivo LICENSE).
+  As licenças das bibliotecas usadas estão em helmet-tracker\licencas.

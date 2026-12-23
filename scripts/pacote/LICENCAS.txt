@@ -1,0 +1,38 @@
+HELMET TRACKER — PROGRAMAS DE TERCEIROS INCLUÍDOS
+
+Python {PYTHON}
+  Licença PSF. O arquivo também traz as licenças do que vem com o Python
+  (OpenSSL, libffi, expat, bzip2, xz e outros).
+  -> python.txt
+
+OpenCV {OPENCV} (opencv-contrib-python-headless)
+  Biblioteca: licença Apache 2.0, no começo de opencv-terceiros.txt, que também
+  traz as licenças das bibliotecas incluídas nela.
+  Empacotamento para Python: licença MIT.
+  -> opencv-terceiros.txt e opencv.txt
+
+FFmpeg (opencv_videoio_ffmpeg*.dll, vem com o OpenCV)
+  Licença LGPL 2.1 ou mais nova. É um arquivo separado, sem alterações, que
+  pode ser trocado por outra versão compatível em:
+  bin\helmet-tracker-engine\_internal\cv2
+  Código-fonte: https://ffmpeg.org e https://github.com/opencv/opencv_3rdparty
+  -> opencv-terceiros.txt
+
+NumPy {NUMPY} (com OpenBLAS e bibliotecas do GCC)
+  Licença BSD de 3 cláusulas e as licenças listadas no arquivo.
+  -> numpy.txt e bin\helmet-tracker-engine\_internal\numpy-{NUMPY}.dist-info\licenses
+
+PyInstaller {PYINSTALLER} (iniciador do motor)
+  GPL 2.0 com exceção que permite distribuir programas empacotados com ele.
+  -> pyinstaller.txt
+
+Microsoft Visual C++ Runtime (VCRUNTIME140*.dll, msvcp140*.dll)
+  Redistribuído nos termos da Microsoft para o Visual Studio.
+
+CSInterface.js (Adobe)
+  Biblioteca da Adobe para painéis CEP, com os termos no começo do arquivo.
+  -> js\CSInterface.js
+
+Fontes Geo e Roboto
+  SIL Open Font License 1.1.
+  -> fonts\Geo-OFL.txt e fonts\Roboto-OFL.txt

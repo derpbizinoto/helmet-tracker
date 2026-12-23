@@ -1,0 +1,22 @@
+# build e temporários
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+.venv/
+engine/.venv/
+extension/bin/*
+!extension/bin/.gitkeep
+# certificados e senhas de assinatura NUNCA entram no repositório
+*.p12
+*.pfx
+*.key
+*.pem
+cert/
+.env
+# depuração do CEP (porta remota), só na máquina de desenvolvimento
+extension/.debug
+
+# vídeos gerados por engine/tools/make_test_videos.py
+videos-de-teste/

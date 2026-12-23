@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ExtensionManifest Version="11.0" ExtensionBundleId="com.seuestudio.helmettracker"
+    ExtensionBundleVersion="1.0.0" ExtensionBundleName="Helmet Tracker"
+    xmlns:ExtensionBundleId="http://ns.adobe.com/extension">
+    <ExtensionList>
+        <Extension Id="com.seuestudio.helmettracker.panel" Version="1.0.0" />
+    </ExtensionList>
+    <ExecutionEnvironment>
+        <HostList>
+            <!-- PPRO = Premiere Pro. A V1 é desenvolvida e testada no 26.x. -->
+            <Host Name="PPRO" Version="[25.0,99.9]" />
+        </HostList>
+        <LocaleList>
+            <Locale Code="All" />
+        </LocaleList>
+        <RequiredRuntimeList>
+            <!-- Premiere 26.5 traz CEP 12; 11 é o mínimo, igual às outras extensões Helmet. -->
+            <RequiredRuntime Name="CSXS" Version="11.0" />
+        </RequiredRuntimeList>
+    </ExecutionEnvironment>
+    <DispatchInfoList>
+        <Extension Id="com.seuestudio.helmettracker.panel">
+            <DispatchInfo>
+                <Resources>
+                    <MainPath>./index.html</MainPath>
+                    <ScriptPath>./jsx/host.jsx</ScriptPath>
+                    <CEFCommandLine>
+                        <!--
+                          enable-nodejs + mixed-context: o painel usa o Node para gravar log e
+                          backups (fs) e, a partir da Fase 1, rodar o motor (child_process.spawn,
+                          argumentos em lista, sem shell). Regra do projeto: nenhum HTML montado
+                          com texto (sem innerHTML) e nada carregado da internet.
+                        -->
+                        <Parameter>--enable-nodejs</Parameter>
+                        <Parameter>--mixed-context</Parameter>
+                    </CEFCommandLine>
+                </Resources>
+                <Lifecycle>
+                    <AutoVisible>true</AutoVisible>
+                </Lifecycle>
+                <UI>
+                    <Type>Panel</Type>
+                    <Menu>Helmet Tracker</Menu>
+                    <Geometry>
+                        <Size>
+                            <Height>860</Height>
+                            <Width>460</Width>
+                        </Size>
+                        <MinSize>
+                            <Height>360</Height>
+                            <Width>340</Width>
+                        </MinSize>
+                    </Geometry>
+                    <Icons>
+                        <Icon Type="Normal">./icons/icon_normal.png</Icon>
+                        <Icon Type="RollOver">./icons/icon_rollover.png</Icon>
+                        <Icon Type="DarkNormal">./icons/icon_dark_normal.png</Icon>
+                        <Icon Type="DarkRollOver">./icons/icon_dark_rollover.png</Icon>
+                    </Icons>
+                </UI>
+            </DispatchInfo>
+        </Extension>
+    </DispatchInfoList>
+</ExtensionManifest>

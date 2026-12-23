@@ -1,0 +1,4 @@
+# Motor do Helmet Tracker: dependências com versões FIXAS.
+# OpenCV contrib (traz o CSRT), série 4.x, sem interface gráfica.
+opencv-contrib-python-headless==4.14.0.94
+numpy==2.4.6
