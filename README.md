@@ -10,7 +10,7 @@ so that a face or object stays still at the center of the screen.
 
 Free and open source ([MIT license](LICENSE)). The panel is in **Brazilian Portuguese** only, for now.
 
-<img src="docs/screenshots/pt/painel.png" alt="Helmet Tracker panel" width="360">
+<img src="docs/screenshots/pt/painel.png" alt="Panel with a graphic following the target" width="360"> <img src="docs/screenshots/pt/centralizar.png" alt="Panel in Centralizar alvo mode, with the visible part of the image highlighted" width="360">
 
 **[⬇ Download the latest version](https://github.com/derpbizinoto/helmet-tracker/releases/latest)**: Premiere Pro on Windows.
 

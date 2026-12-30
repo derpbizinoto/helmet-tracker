@@ -10,7 +10,7 @@ ou objeto ficar parado no centro da tela.
 
 Gratuito e de código aberto ([licença MIT](LICENSE)).
 
-<img src="docs/screenshots/pt/painel.png" alt="Painel do Helmet Tracker" width="360">
+<img src="docs/screenshots/pt/painel.png" alt="Painel com um gráfico seguindo o alvo" width="360"> <img src="docs/screenshots/pt/centralizar.png" alt="Painel no modo Centralizar alvo, com a parte visível da imagem em destaque" width="360">
 
 **[⬇ Baixar a versão mais recente](https://github.com/derpbizinoto/helmet-tracker/releases/latest)**: Premiere Pro no Windows.
 
