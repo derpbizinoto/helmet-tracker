@@ -25,7 +25,7 @@
 var HelmetTracker = (function () {
 
     // Deve ser igual a Bridge.CLIENT_VERSION em js/bridge.js.
-    var VERSION = "1.0.0";
+    var VERSION = "1.1.0";
 
     var TICKS_PER_SECOND = 254016000000; // constante fixa do Premiere [DOC]
 
@@ -39,6 +39,7 @@ var HelmetTracker = (function () {
         scale: ["Scale", "Escala"],
         rotation: ["Rotation", "Rotação", "Rotacao"]
     };
+    var ANCHOR_INDEX = 5;
     var UNIFORM_SCALE_INDEX = 3; // [CONFIRMADO]
     var INTERP_LINEAR = 0;       // setInterpolationTypeAtKey [DOC]
     var PROP_ORDER = ["position", "scale", "rotation"];
@@ -881,6 +882,51 @@ var HelmetTracker = (function () {
         return info;
     };
 
+    // Tamanho da mídia, em pixels quadrados: { w, h }. [HIPÓTESE] vem da coluna "Video Info" do projeto,
+    // como "3840 x 2160 (1.0)". Sem ela, devolve { error } e o painel usa o quadro da sequência.
+    function mediaSize(item) {
+        try {
+            var xml = String(item.projectItem.getProjectMetadata());
+            var m = /Column\.Intrinsic\.VideoInfo>\s*(\d+)\s*x\s*(\d+)\s*(?:\(\s*(\d+(?:[.,]\d+)?))?/.exec(xml);
+            if (!m) return { error: "o projeto não informa o tamanho da mídia" };
+            var aspect = m[3] ? Number(m[3].replace(",", ".")) : 1;
+            return { w: Number(m[1]) * (aspect || 1), h: Number(m[2]) };
+        } catch (e) {
+            return { error: errText(e) };
+        }
+    }
+
+    // Todos os clipes de vídeo do trecho, com o Movimento que tinham na exportação: o tracking é medido
+    // na imagem exportada, e o Centralizar alvo precisa saber como ela foi montada.
+    function videosIn(seq, range) {
+        var out = [];
+        for (var t = 0; t < seq.videoTracks.numTracks; t++) {
+            var clips = seq.videoTracks[t].clips;
+            for (var c = 0; c < clips.numItems; c++) {
+                var item = clips[c], e = edgesOf(item);
+                if (e.end <= range.inTicks || e.start >= range.outTicks) continue;
+                var v = {
+                    name: String(item.name), track: t, start: String(e.start), end: String(e.end), inPoint: String(e.inPoint),
+                    hidden: item.disabled === true || !!seq.videoTracks[t].isMuted(), graphic: !item.projectItem
+                };
+                out.push(v);
+                if (v.graphic) continue;
+                try {
+                    var mp = motionProps(item, e.inPoint);
+                    v.keyed = !!(mp.props.position.isTimeVarying() || mp.props.scale.isTimeVarying() || mp.props.rotation.isTimeVarying());
+                    v.position = valueAt(mp.props.position, e.inPoint);
+                    v.scale = valueAt(mp.props.scale, e.inPoint);
+                    v.rotation = valueAt(mp.props.rotation, e.inPoint);
+                    v.anchor = valueAt(findMotion(item).component.properties[ANCHOR_INDEX], e.inPoint);
+                    v.size = mediaSize(item);
+                } catch (err) {
+                    v.error = errText(err);
+                }
+            }
+        }
+        return out;
+    }
+
     // args: { sequenceID, inTicks, outTicks, outputPath, presetPath }
     api.exportRange = function (args) {
         var seq = activeSequence();
@@ -889,13 +935,14 @@ var HelmetTracker = (function () {
         if (String(range.inTicks) !== args.inTicks || String(range.outTicks) !== args.outTicks) {
             throw new Error("O in/out mudou. Clique em Carregar trecho de novo.");
         }
+        var videos = videosIn(seq, range);
         var t0 = new Date().getTime();
         var raw = seq.exportAsMediaDirect(args.outputPath, args.presetPath, WORK_AREA_IN_TO_OUT);
         if (raw === false || (typeof raw === "string" && /^\s*error/i.test(raw))) {
             throw new Error(fmt("O Premiere não exportou o trecho. Retorno: {0}", String(raw)));
         }
         // o painel confere o arquivo no disco: o retorno desta função não é garantia
-        return { raw: String(raw), rawType: typeof raw, ms: new Date().getTime() - t0 };
+        return { raw: String(raw), rawType: typeof raw, ms: new Date().getTime() - t0, videos: videos };
     };
 
     // args: { sequenceID, ticks }
@@ -920,7 +967,8 @@ var HelmetTracker = (function () {
 
     var applying = null; // { sequenceID, clip, expected: { position: [ticks], … } }
 
-    // O clipe selecionado, pronto para receber o movimento, e seus valores no playhead.
+    // O clipe selecionado, pronto para receber o movimento, e seus valores no playhead
+    // (ou no começo do clipe, se o playhead estiver fora dele).
     api.target = function () {
         var seq = activeSequence();
         var item = selectedVideoItem(seq);
@@ -939,17 +987,15 @@ var HelmetTracker = (function () {
             start: String(e.start), end: String(e.end), inPoint: String(e.inPoint),
             playhead: String(pp), playheadInside: inside
         };
-        if (inside) {
-            var kt = keyTimeTicks(e, pp, "media");
-            var mp = motionProps(item, kt);
-            out.values = {
-                position: valueAt(mp.props.position, kt),
-                scale: valueAt(mp.props.scale, kt),
-                rotation: valueAt(mp.props.rotation, kt)
-            };
-            var uniform = findMotion(item).component.properties[UNIFORM_SCALE_INDEX];
-            out.uniformScale = valueAt(uniform, kt);
-        }
+        var kt = keyTimeTicks(e, inside ? pp : e.start, "media");
+        var mp = motionProps(item, kt);
+        out.values = {
+            position: valueAt(mp.props.position, kt),
+            scale: valueAt(mp.props.scale, kt),
+            rotation: valueAt(mp.props.rotation, kt)
+        };
+        var uniform = findMotion(item).component.properties[UNIFORM_SCALE_INDEX];
+        out.uniformScale = valueAt(uniform, kt);
         return out;
     };
 
@@ -969,7 +1015,7 @@ var HelmetTracker = (function () {
     //         animate: ["position", …], fix: ["scale", …] }
     // animate: apaga os keyframes e liga a animação · fix: apaga os keyframes e deixa o valor parado
     api.applyStart = function (args) {
-        applying = { sequenceID: args.sequenceID, clip: args.clip, expected: {} };
+        applying = { sequenceID: args.sequenceID, clip: args.clip, expected: {}, fixed: [] };
         var target = applyingItem();
         var i, key, prop;
         for (i = 0; i < PROP_ORDER.length; i++) {
@@ -979,7 +1025,7 @@ var HelmetTracker = (function () {
             if (!animate && !contains(args.fix, key)) continue;
             if (prop.isTimeVarying()) prop.setTimeVarying(false);
             prop.setValue(args.values[key], 0);
-            if (!animate) continue;
+            if (!animate) { applying.fixed.push(key); continue; }
             prop.setTimeVarying(true);
             applying.expected[key] = [];
         }
@@ -1012,7 +1058,7 @@ var HelmetTracker = (function () {
     // args: { samples: [{ prop, ticks }] } — tempos da mídia, em qualquer ponto (até entre keyframes)
     api.applyFinish = function (args) {
         var target = applyingItem();
-        var out = { shape: {}, expected: {}, extraKeysRemoved: 0, samples: [] };
+        var out = { shape: {}, expected: {}, fixed: {}, extraKeysRemoved: 0, samples: [] };
         for (var i = 0; i < PROP_ORDER.length; i++) {
             var key = PROP_ORDER[i], list = applying.expected[key];
             if (!list) continue;
@@ -1023,6 +1069,9 @@ var HelmetTracker = (function () {
             var now = keysOf(prop);
             out.shape[key] = { count: now.length, first: String(now[0]), last: String(now[now.length - 1]) };
             out.expected[key] = list.length;
+        }
+        for (var x = 0; x < applying.fixed.length; x++) {
+            out.fixed[applying.fixed[x]] = plain(target.props[applying.fixed[x]].getValue());
         }
         for (var s = 0; s < args.samples.length; s++) {
             var q = args.samples[s];

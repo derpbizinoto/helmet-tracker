@@ -103,7 +103,8 @@ class TrackItem {
             : []);
         this.matchName = "mock";
         // como no Premiere 26.5: textos/MOGRTs não têm item no projeto
-        this.projectItem = o.graphic ? null : { name: o.name, type: 1, getMediaPath: () => "C:\\mídia\\" + o.name };
+        this.projectItem = o.graphic ? null : { name: o.name, type: 1, getMediaPath: () => "C:\\mídia\\" + o.name,
+            getProjectMetadata: () => o.videoInfo ? "<x><premierePrivateProjectMetaData:Column.Intrinsic.VideoInfo>" + o.videoInfo + "</premierePrivateProjectMetaData:Column.Intrinsic.VideoInfo></x>" : "<x/>" };
     }
     getSpeed() { return this.speed; }
     isSpeedReversed() { return 0; }

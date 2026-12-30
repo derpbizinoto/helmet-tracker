@@ -793,8 +793,9 @@ const HOUR = 3600 * 254016000000;
 // Painel completo + host + um gráfico cortado no início, com a mídia começando em 1 hora.
 // Tracking: frames 0 a 59 do trecho, que começa no frame 100 da sequência; sem tracking de 20 a 25.
 async function applyBench(opts = {}) {
+    const vid = opts.video; // no lugar do gráfico, o próprio vídeo, para centralizar
     const root = tmpDir("ht aplicar ç ");
-    const env = mock.makeApp({ player: (100 + 30) * TB, items: [{ name: "Título", nodeId: "g1", graphic: true, track: 1, start: (100 + (opts.from || 10)) * TB, end: (100 + (opts.to || 50)) * TB, inPoint: HOUR + 7 * TB, autoKeyAt: opts.autoKeyAt, speed: opts.speed }] });
+    const env = mock.makeApp({ player: (100 + 30) * TB, inOut: [100 * TB, 160 * TB], items: [{ name: vid ? "Rosto.mp4" : "Título", nodeId: "g1", graphic: !vid, videoInfo: vid && vid.info, track: vid ? 0 : 1, start: (100 + (opts.from || 10)) * TB, end: (100 + (opts.to || 50)) * TB, inPoint: HOUR + 7 * TB, autoKeyAt: opts.autoKeyAt, speed: opts.speed }] });
     const host = vm.createContext({ app: env.app, Time: env.Time });
     vm.runInContext(HOST_SRC, host);
     function CSInterface() {}
@@ -808,7 +809,7 @@ async function applyBench(opts = {}) {
     });
     ctx.window = { addEventListener() {} };
     for (const k of ["usePosition", "useScale", "useRotation"]) el(k).checked = true;
-    el("smoothing").value = "0"; el("tolerance").value = "0"; el("confirmBar").hidden = true;
+    el("smoothing").value = "0"; el("tolerance").value = "0"; el("centerX").value = "50"; el("centerY").value = "50"; el("zoom").value = "120"; el("zoomAuto").checked = true; el("confirmBar").hidden = true;
     loadFullPanel(ctx);
     let track = M.create(60);
     track.segments = [{ start: 0, scale: 1, rotation: 0, box: { dx: 0, dy: 0, w: 50, h: 50, angle: 0 } }];
@@ -818,15 +819,21 @@ async function applyBench(opts = {}) {
         probe: { width: 960, height: 540, frameCount: 60, fps: 23.976 }, folder: root, video: "x", problems: [],
         frameUrl: () => require("url").pathToFileURL(__filename).href
     };
+    const motion = env.items[0].motion();
+    const P = { position: motion[0], scale: motion[1], rotation: motion[4], uniform: motion[3] };
+    P.position.v = vid ? vid.position : [0.6, 0.25]; P.scale.v = vid ? vid.scale : 70; P.rotation.v = vid ? vid.rotation : 5;
+    if (vid && vid.before) vid.before(P, env);
+    const exported = JSON.parse(vm.runInContext("HelmetTracker", host).call("exportRange", JSON.stringify({ sequenceID: "aaaa-bbbb", inTicks: String(100 * TB), outTicks: String(160 * TB), outputPath: "a", presetPath: "b" })));
+    assert.ok(exported.ok, exported.error);
+    clip.range.videos = exported.data.videos;
+    if (vid) el("modeCenter").checked = true;
     await vm.runInContext("Tracking", ctx).open(clip, track);
     const until = async (what, cond) => { for (let i = 0; i < 500; i++) { if (cond()) return; await new Promise((r) => setTimeout(r, 5)); } throw new Error("não aconteceu: " + what + " / " + el("status").textContent); };
     const idle = () => until("ficar livre", () => el("btnRestoreMotion").disabled !== true);
-    const motion = env.items[0].motion();
-    const P = { position: motion[0], scale: motion[1], rotation: motion[4], uniform: motion[3] };
-    P.position.v = [0.6, 0.25]; P.scale.v = 70; P.rotation.v = 5;
+    if (vid) { ctx.on.seek(30); await until("frame 30", () => vm.runInContext("Tracking._state().frame", ctx) === 30); }
     const keyTime = (f) => HOUR + 7 * TB + (f - (opts.from || 10)) * TB;
     return {
-        root, env, el, P, idle, until, keyTime,
+        root, env, el, P, idle, until, keyTime, clip, ctx,
         click: async (id) => { assert.ok(!el(id).disabled, id + " desligado"); el(id).onclick(); await idle(); },
         at: (prop, f) => P[prop].getValueAtTime(mock.makeTime(keyTime(f))),
         pending: () => { const d = path.join(root, "roaming", "Helmet Tracker", "snapshots"); return fs.existsSync(d) ? fs.readdirSync(d).filter((n) => /\.json$/.test(n)) : []; },
@@ -949,6 +956,180 @@ test("clipe maior que o tracking, com suavização e redução", async () => {
     assert.match(b.el("noticeText").textContent, /parado nos 40 frames antes[\s\S]*parado nos 140 frames depois/);
     assert.ok(b.P.position.keys.size < 40, b.P.position.keys.size + " keyframes");
     near(b.at("position", 30)[0], 0.6, 1e-12); near(b.at("rotation", 30), 5, 1e-12);
+    b.done();
+});
+
+section("Centralizar alvo — matemática");
+
+const FRAME = { w: 1920, h: 1080 };
+// alvo que passeia perto do centro, cresce e gira
+const face = (f) => ({ x: 900 + 150 * Math.sin(f / 17), y: 500 + 70 * Math.cos(f / 11), scale: 1 + 0.2 * Math.sin(f / 25), rotation: 10 * Math.sin(f / 19) });
+const setup = (o = {}) => ({ base: { x: 1000, y: 520, scale: 60, rotation: 4, ...o.base }, at: o.at || { x: 960, y: 540 }, frame: FRAME, lock: { scale: !!o.scale, rotation: !!o.rotation }, ref: 30 });
+// Imagem de verdade: leva um ponto da tela, com o Movimento a, para onde ele aparece com o Movimento b.
+const seen = (p, a, b) => {
+    const q = M.rotate(p.x - a.x, p.y - a.y, -a.rotation), d = M.rotate(q.x / a.scale * b.scale, q.y / a.scale * b.scale, b.rotation);
+    return { x: b.x + d.x, y: b.y + d.y };
+};
+const asMotion = (v) => ({ x: v.position[0], y: v.position[1], scale: v.scale, rotation: v.rotation });
+
+test("o alvo fica parado no ponto escolhido, com qualquer trava", () => {
+    const s = Mo.series(120, face, 1, 1);
+    for (const at of [{ x: 960, y: 540 }, { x: 600, y: 300 }]) for (let bits = 0; bits < 4; bits++) {
+        const c = setup({ at, scale: bits & 1, rotation: bits & 2 });
+        for (let f = 0; f < 120; f++) {
+            const now = asMotion(Mo.centerAt(s, c, 1.3, f));
+            nearObj(seen(face(f), c.base, now), at, 1e-9);
+            // travado: um segundo ponto preso ao alvo também não se mexe
+            if (bits === 3) {
+                const on = (k) => { const t = face(k), d = M.rotate(80 * t.scale, 20 * t.scale, t.rotation); return { x: t.x + d.x, y: t.y + d.y }; };
+                nearObj(seen(on(f), c.base, now), seen(on(30), c.base, asMotion(Mo.centerAt(s, c, 1.3, 30))), 1e-9);
+            }
+        }
+    }
+});
+
+test("zoom automático: é o menor que não mostra borda, conferido canto por canto", () => {
+    const s = Mo.series(120, face, 1, 1);
+    for (let bits = 0; bits < 4; bits++) for (const size of [null, { w: 3840, h: 2160 }]) {
+        const c = setup({ base: size ? {} : { x: 960, y: 540, scale: 100, rotation: 0 }, scale: bits & 1, rotation: bits & 2 });
+        const box = Mo.imageBox(c.base, { x: 0.5, y: 0.5 }, size, FRAME);
+        assert.strictEqual(box.known, !!size);
+        const needs = Mo.zoomNeeds(s, c, box, 0, 119, 0), zoom = Math.max(...needs.map((n) => n.zoom));
+        assert.strictEqual(needs.length, 120);
+        // há borda se um canto da tela, levado de volta à imagem original, cai fora dela
+        const w = size ? size.w * 0.6 / 2 : 960, h = size ? size.h * 0.6 / 2 : 540;
+        const covered = (z) => { for (let f = 0; f < 120; f++) for (const p of [[0, 0], [1920, 0], [1920, 1080], [0, 1080]]) {
+            const q = seen({ x: p[0], y: p[1] }, asMotion(Mo.centerAt(s, c, z, f)), { x: 0, y: 0, scale: c.base.scale, rotation: 0 });
+            if (Math.abs(q.x) > w + 1e-6 || Math.abs(q.y) > h + 1e-6) return false;
+        } return true; };
+        assert.ok(covered(zoom), "borda com o zoom calculado: " + zoom);
+        if (zoom > 1) assert.ok(!covered(zoom * 0.999), "dava para usar menos zoom");
+    }
+    // a tabela mostrada ao usuário: 10% da largura fora do centro pede 125%
+    const side = Mo.series(1, () => ({ x: 960 - 192, y: 540, scale: 1, rotation: 0 }), 1, 1);
+    const c = { ...setup({ base: { x: 960, y: 540, scale: 100, rotation: 0 } }), ref: 0 }, whole = Mo.imageBox(c.base, { x: 0.5, y: 0.5 }, null, FRAME);
+    near(Mo.zoomNeeds(side, c, whole, 0, 0, 0)[0].zoom, 1.25, 1e-9);
+    const edge = Mo.series(1, () => ({ x: 0, y: 540, scale: 1, rotation: 0 }), 1, 1);
+    assert.strictEqual(Mo.zoomNeeds(edge, c, whole, 0, 0, 0)[0].zoom, Infinity);
+});
+
+test("o que o painel mostra claro é o que aparece na tela", () => {
+    const s = Mo.series(120, face, 1, 1), c = setup({ scale: true, rotation: true });
+    for (const f of [0, 30, 77]) {
+        const now = asMotion(Mo.centerAt(s, c, 1.4, f));
+        Mo.visibleAt(s, c, 1.4, f).forEach((p, i) => nearObj(seen(p, c.base, now), { x: [0, 1920, 1920, 0][i], y: [0, 0, 1080, 1080][i] }, 1e-9));
+    }
+});
+
+test("tamanho da imagem: usa a sobra do 4K, e na dúvida fica com o menor", () => {
+    const mid = { x: 0.5, y: 0.5 }, base = (scale, frame = FRAME) => ({ x: frame.w / 2, y: frame.h / 2, scale, rotation: 0 });
+    const width = (b) => b.x1 - b.x0, K4 = { w: 3840, h: 2160 }, tall = { w: 1080, h: 1920 };
+    near(width(Mo.imageBox(base(50), mid, K4, FRAME)), 1920, 1e-9);
+    near(width(Mo.imageBox(base(80), mid, K4, FRAME)), 3072, 1e-9);
+    near(width(Mo.imageBox(base(100), mid, K4, FRAME)), 1920, 1e-9, "pode estar em Scale to Frame Size");
+    near(width(Mo.imageBox(base(178, tall), mid, FRAME, tall)), 3417.6, 1e-6, "horizontal dentro de um vertical");
+    assert.strictEqual(Mo.imageBox(base(40), mid, FRAME, FRAME).known, false, "não cobre a tela: vale o quadro");
+});
+
+section("Centralizar alvo — no Premiere simulado");
+
+const VIDEO = { info: "3840 x 2160 (1.0)", position: [0.5, 0.5], scale: 60, rotation: 0 };
+// onde o alvo do frame f aparece agora, em pixels da sequência
+const targetOnScreen = (b, f, base) => {
+    const p = b.at("position", f);
+    return seen(wave(f), base, { x: p[0] * 1920, y: p[1] * 1080, scale: b.at("scale", f), rotation: b.at("rotation", f) });
+};
+
+test("exportRange anota como cada vídeo estava, e o tamanho da mídia", () => {
+    const { call } = loadHost({ items: [
+        { name: "a.mp4", nodeId: "a", start: 40 * TB, end: 90 * TB, inPoint: 5 * TB, videoInfo: " 3840 x 2160 (1,0)" },
+        { name: "b.mp4", nodeId: "b", start: 90 * TB, end: 200 * TB, inPoint: 0, disabled: true },
+        { name: "Título", nodeId: "g", graphic: true, track: 1, start: 50 * TB, end: 60 * TB, inPoint: HOUR },
+        { name: "fora.mp4", nodeId: "c", start: 200 * TB, end: 300 * TB, inPoint: 0 }], inOut: RANGE });
+    const v = call("exportRange", { sequenceID: "aaaa-bbbb", inTicks: String(RANGE[0]), outTicks: String(RANGE[1]), outputPath: "a", presetPath: "b" }).data.videos;
+    eq(v.map((x) => [x.name, x.track, x.hidden, x.graphic]), [["a.mp4", 0, false, false], ["b.mp4", 0, true, false], ["Título", 1, false, true]]);
+    eq([v[0].size, v[0].position, v[0].scale, v[0].anchor, v[0].keyed, v[0].inPoint], [{ w: 3840, h: 2160 }, [0.5, 0.5], 100, [0.5, 0.5], false, String(5 * TB)]);
+    assert.match(v[1].size.error, /tamanho/);
+});
+
+test("centralizar: alvo no meio em todos os frames; reaplicar usa o vídeo original; restaurar devolve", async () => {
+    const b = await applyBench({ video: VIDEO });
+    b.env.seq.player = 0; // sem travas, o playhead pode estar em qualquer lugar
+    const base = { x: 960, y: 540, scale: 60, rotation: 0 };
+    const centered = (x, y) => { for (let f = 10; f < 50; f++) if (f < 20 || f > 25) nearObj(targetOnScreen(b, f, base), { x, y }, 1e-6); };
+    assert.match(b.el("zoomValue").textContent, /^automático · [\d,]+%$/);
+    await b.click("btnApplyMotion");
+    assert.match(b.el("status").textContent, /^Aplicado: 34 keyframes. Zoom: [\d,]+%$/);
+    assert.doesNotMatch(b.el("noticeText").textContent, /borda|diferenças/);
+    centered(960, 540);
+    assert.ok(!b.P.scale.keys && !b.P.rotation.keys && b.P.scale.v > 60);
+    // o zoom do painel é o mesmo que foi gravado
+    assert.strictEqual(b.el("zoomValue").textContent, "automático · " + b.el("status").textContent.split("Zoom: ")[1]);
+
+    // aplicar por cima do que já foi aplicado, em outro ponto e com as travas: não soma
+    b.env.seq.player = 130 * TB;
+    b.el("centerX").value = "40"; b.el("lockSize").checked = b.el("lockTilt").checked = true; b.el("lockTilt").onchange();
+    await b.click("btnApplyMotion");
+    centered(768, 540);
+    const size = (f) => b.at("scale", f) * wave(f).scale;
+    for (const f of [10, 19, 40, 49]) { near(size(f), size(30), 1e-9); near(b.at("rotation", f) + wave(f).rotation, wave(30).rotation, 1e-9); }
+    assert.strictEqual(b.pending().length, 1);
+    await b.click("btnRestoreMotion");
+    eq([b.P.position.v, b.P.scale.v, b.P.rotation.v, b.P.position.keys, b.P.scale.keys, b.P.rotation.keys], [[0.5, 0.5], 60, 0, null, null, null]);
+    b.done();
+});
+
+test("centralizar: zoom manual pequeno avisa da borda; pedaço cortado depois funciona", async () => {
+    const b = await applyBench({ video: { ...VIDEO, info: "1920 x 1080 (1.0)", scale: 100 } });
+    b.el("zoomAuto").checked = false; b.el("zoom").value = "100"; b.el("zoom").oninput();
+    assert.match(b.el("applyInfo").textContent, /borda preta em \d+ frames/);
+    // cortar: o clipe passa a começar 5 frames depois, com o mesmo encaixe na mídia e outra identidade
+    const it = b.env.items[0];
+    it.start = mock.makeTime(115 * TB); it.inPoint = mock.makeTime(HOUR + 12 * TB); it.nodeId = "novo";
+    await b.click("btnApplyMotion");
+    assert.match(b.el("noticeText").textContent, /borda preta/);
+    assert.strictEqual(b.P.position.keys.size, 29);
+    near(b.P.scale.v, 100, 1e-9);
+    for (const f of [15, 30, 49]) nearObj(targetOnScreen(b, f, { x: 960, y: 540, scale: 100, rotation: 0 }), { x: 960, y: 540 }, 1e-6);
+    b.done();
+});
+
+test("centralizar: situações recusadas não alteram nada", async () => {
+    const refused = async (b, re) => { const c = b.P.position.calls; await b.click("btnApplyMotion"); assert.match(b.el("noticeText").textContent, re); assert.strictEqual(b.P.position.calls, c); assert.strictEqual(b.pending().length, 0); };
+    const b = await applyBench({ video: VIDEO }), videos = b.clip.range.videos;
+    b.env.items[0].name = "Outro.mp4"; await refused(b, /não estava neste trecho/); b.env.items[0].name = "Rosto.mp4";
+    b.P.uniform.v = false; await refused(b, /Uniform Scale/); b.P.uniform.v = true;
+    b.el("lockSize").checked = true; b.env.seq.player = 122 * TB; await refused(b, /playhead sobre o vídeo/); b.el("lockSize").checked = false;
+    for (const [change, re] of [[{ graphic: true }, /é um gráfico/], [{ hidden: true }, /estava oculto/], [{ keyed: true }, /já tinha keyframes/]]) {
+        b.clip.range.videos = [{ ...videos[0], ...change }]; await refused(b, re);
+    }
+    delete b.clip.range.videos; await refused(b, /versão antiga/);
+    b.done();
+});
+
+test("centralizar: keyframes que o usuário criou depois pedem confirmação, mesmo sem trava", async () => {
+    const b = await applyBench({ video: VIDEO });
+    b.P.scale.keys = new Map([[String(b.keyTime(12)), 80], [String(b.keyTime(40)), 90]]);
+    b.el("btnApplyMotion").onclick(); await b.until("confirmação", () => !b.el("confirmBar").hidden);
+    assert.match(b.el("confirmText").textContent, /Escala/);
+    b.el("btnConfirmNo").onclick(); await b.idle();
+    assert.strictEqual(b.P.scale.keys.size, 2);
+    b.done();
+});
+
+test("centralizar com suavização e menos keyframes: sem borda nem aviso falso", async () => {
+    const b = await applyBench({ video: VIDEO });
+    b.el("smoothing").value = "12"; b.el("tolerance").value = "2"; b.el("tolerance").oninput();
+    assert.match(b.el("applyInfo").textContent, /alvo sai até [\d,]+ px/);
+    b.P.position.curved = 0.0002;
+    await b.click("btnApplyMotion");
+    assert.ok(b.P.position.keys.size < 20);
+    assert.doesNotMatch(b.el("noticeText").textContent, /borda|diferenças/);
+    const half = [3840 * b.P.scale.v / 200, 2160 * b.P.scale.v / 200];
+    for (let f = 10; f < 50; f++) {
+        const p = b.at("position", f), x = p[0] * 1920, y = p[1] * 1080;
+        assert.ok(x - half[0] <= 0 && x + half[0] >= 1920 && y - half[1] <= 0 && y + half[1] >= 1080, "borda no frame " + f);
+    }
     b.done();
 });
 

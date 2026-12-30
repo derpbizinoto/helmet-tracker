@@ -26,6 +26,8 @@ USAR
   4. Mostre o gráfico, ponha o playhead em um frame rastreado, posicione o
      gráfico e deixe-o selecionado.
   5. Aplicar.
+  Para manter um rosto parado no meio da tela: rastreie o rosto, escolha
+  Centralizar alvo, selecione o vídeo na timeline e clique em Aplicar.
   Para desfazer, use o botão Restaurar, não Ctrl+Z.
 
 SE ALGO DER ERRADO

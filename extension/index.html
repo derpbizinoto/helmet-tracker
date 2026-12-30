@@ -119,12 +119,43 @@
         </section>
 
         <section class="card">
-            <div class="card-title"><svg class="icon"><use href="#i-play"/></svg>Aplicar no gráfico</div>
+            <div class="card-title"><svg class="icon"><use href="#i-play"/></svg>Aplicar</div>
+            <div class="segmented">
+                <label title="Um texto, imagem ou MOGRT acompanha o alvo"><input type="radio" name="applyMode" id="modeFollow" checked /><span>Gráfico segue o alvo</span></label>
+                <label title="O próprio vídeo se move para o alvo ficar parado na tela"><input type="radio" name="applyMode" id="modeCenter" /><span>Centralizar alvo</span></label>
+            </div>
+            <div id="followOptions">
             <p class="hint">Ponha o playhead em um frame rastreado, posicione o gráfico onde quer, deixe-o selecionado na timeline e clique em Aplicar.</p>
             <div class="segmented checks">
                 <label title="O gráfico anda com o alvo"><input type="checkbox" id="usePosition" checked /><span>Posição</span></label>
                 <label title="O gráfico cresce e diminui com o alvo"><input type="checkbox" id="useScale" checked /><span>Escala</span></label>
                 <label title="O gráfico gira com o alvo"><input type="checkbox" id="useRotation" checked /><span>Rotação</span></label>
+            </div>
+            </div>
+            <div id="centerOptions" hidden>
+            <p class="hint">Selecione na timeline o vídeo que você rastreou e clique em Aplicar. Ele se move e recebe zoom para o alvo ficar parado.</p>
+            <div class="two-col sliders">
+                <div class="field last">
+                    <div class="field-head"><label for="centerX">Horizontal</label><span id="centerXValue" class="value"></span></div>
+                    <input type="range" id="centerX" min="10" max="90" step="1" value="50" title="Onde o alvo fica na tela, da esquerda para a direita" />
+                </div>
+                <div class="field last">
+                    <div class="field-head"><label for="centerY">Vertical</label><span id="centerYValue" class="value"></span></div>
+                    <input type="range" id="centerY" min="10" max="90" step="1" value="50" title="Onde o alvo fica na tela, de cima para baixo" />
+                </div>
+            </div>
+            <div class="field last sliders">
+                <div class="field-head"><label>Zoom</label><span id="zoomValue" class="value"></span></div>
+                <div class="segmented">
+                    <label title="O menor zoom que não deixa aparecer borda preta"><input type="radio" name="zoomMode" id="zoomAuto" checked /><span>Automático</span></label>
+                    <label title="Você escolhe, e o painel avisa se aparecer borda preta"><input type="radio" name="zoomMode" id="zoomManual" /><span>Manual</span></label>
+                </div>
+                <div id="zoomRow" class="zoom-row" hidden><input type="range" id="zoom" min="100" max="300" step="1" value="120" aria-label="Zoom manual" /></div>
+            </div>
+            <div class="segmented checks">
+                <label title="O alvo mantém o tamanho que tem no frame do playhead"><input type="checkbox" id="lockSize" /><span>Travar tamanho</span></label>
+                <label title="O alvo mantém a inclinação que tem no frame do playhead"><input type="checkbox" id="lockTilt" /><span>Travar inclinação</span></label>
+            </div>
             </div>
             <div class="two-col sliders">
                 <div class="field last">

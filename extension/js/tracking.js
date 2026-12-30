@@ -32,7 +32,7 @@ var Tracking = (function () {
     // O que mostrar no frame f. kind: draft (editado à mão), track, ghost (só referência)
     function scene(f) {
         var s = { track: track, lost: lost, locked: !!job, target: null, kind: null };
-        if (!live && typeof Apply !== "undefined") s.preview = Apply.preview(track, clip);
+        if (!live && typeof Apply !== "undefined") s.preview = Apply.preview(track, clip, f);
         if (live) {
             s.livePath = live.path;
             s.liveRange = live.range;
@@ -81,7 +81,7 @@ var Tracking = (function () {
         if (loss && loss.frame === frame && !job) return loss.text;
         if (job) return "Rastreando… a tela acompanha o motor.";
         if (!s.target) return "Desenhe uma caixa em volta do alvo: clique e arraste sobre a imagem. Escolha algo com detalhes.";
-        if (s.kind === "draft") return "Pronto para rastrear a partir daqui. Arraste a caixa ou os cantos para ajustar; a cruz é o ponto que o gráfico vai seguir.";
+        if (s.kind === "draft") return "Pronto para rastrear a partir daqui. Arraste a caixa ou os cantos para ajustar; a cruz é o ponto exato que vai ser seguido.";
         if (s.kind === "ghost") return "Sem tracking neste frame. A caixa tracejada é só a última posição conhecida: arraste-a até o alvo (ou clique nela, se já estiver certa) e rastreie.";
         return "Frame rastreado. Para corrigir, arraste a caixa neste frame e rastreie de novo a partir dele.";
     }
@@ -255,7 +255,7 @@ var Tracking = (function () {
     function clipInfo() {
         var r = clip.range, info = {};
         ["sequenceID", "sequenceName", "width", "height", "ticksPerSecond", "timebase", "inTicks", "outTicks", "frames",
-            "inTimecode", "outTimecode", "lastTimecode", "warnings"].forEach(function (k) { info[k] = r[k]; });
+            "inTimecode", "outTimecode", "lastTimecode", "warnings", "videos"].forEach(function (k) { info[k] = r[k]; });
         info.folder = require("path").basename(clip.folder);
         return info;
     }
@@ -373,7 +373,7 @@ var Tracking = (function () {
 
     refresh();
     // Para o apply.js. busy: rastreando agora.
-    function current() { return clip ? { clip: clip, track: track, busy: !!job } : null; }
+    function current() { return clip ? { clip: clip, track: track, busy: !!job, frame: frame } : null; }
 
     return { open: open, close: close, current: current, redraw: refresh, confirmDiscard: confirmDiscard, _state: function () { return { track: track, draft: draft, frame: frame, lost: lost, clip: clip, job: job }; } };
 })();

@@ -55,6 +55,7 @@ var Viewer = (function () {
             g.clearRect(0, 0, c.w, c.h);
             if (image) g.drawImage(image, view.ox, view.oy, video.w * s, video.h * s);
             var scene = getScene(frame);
+            if (scene.preview && scene.preview.view) drawView(g, at, scene.preview.view, c);
             drawPath(g, at, scene);
             var t = action && action.target ? action.target : scene.target;
             if (action && action.part === "new" && action.moved) t = TrackModel.targetFromRect(action.from, action.to);
@@ -76,7 +77,7 @@ var Viewer = (function () {
                 open = true;
             }
             g.stroke();
-            if (scene.preview) drawPreview(g, at, scene.preview);
+            if (scene.preview && scene.preview.at) drawPreview(g, at, scene.preview);
             if (scene.livePath && scene.livePath.length) {
                 g.strokeStyle = css("--info");
                 g.beginPath();
@@ -84,6 +85,24 @@ var Viewer = (function () {
                 g.stroke();
             }
             g.globalAlpha = 1;
+        }
+
+        // Centralizar alvo: escurece o que vai ficar fora da tela.
+        function drawView(g, at, corners, c) {
+            function outline() {
+                corners.forEach(function (p, i) { p = at(p); if (i) g.lineTo(p.x, p.y); else g.moveTo(p.x, p.y); });
+                g.closePath();
+            }
+            g.fillStyle = "rgba(0,0,0,0.6)";
+            g.beginPath();
+            g.rect(0, 0, c.w, c.h);
+            outline();
+            g.fill("evenodd");
+            g.strokeStyle = css("--text");
+            g.lineWidth = 1.5;
+            g.beginPath();
+            outline();
+            g.stroke();
         }
 
         // Caminho suavizado e onde ele está neste frame.

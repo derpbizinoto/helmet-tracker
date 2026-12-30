@@ -2,10 +2,11 @@
 
 **English** · [Português](README.pt-BR.md)
 
-version **1.0.0** · reference: **Premiere Pro 26.5 on Windows**
+version **1.1.0** · reference: **Premiere Pro 26.5 on Windows**
 
 Tracks something in your footage and makes a text, image or MOGRT follow it: position, scale and
-rotation become keyframes on the clip's own Motion effect.
+rotation become keyframes on the clip's own Motion effect. It also does the opposite: moves the footage
+so that a face or object stays still at the center of the screen.
 
 Free and open source ([MIT license](LICENSE)). The panel is in **Brazilian Portuguese** only, for now.
 
@@ -43,15 +44,32 @@ It has not been tested yet on a computer that never had Python installed.
 Position, scale and rotation can be turned on and off separately. There is optional smoothing, with
 a preview, and optional keyframe reduction with a maximum error in pixels.
 
+### Centralizar alvo (center the target)
+
+To keep a face or object still on screen, track it and choose **Centralizar alvo** in the Aplicar card.
+Select the **footage you tracked** on the timeline and click **Aplicar**.
+
+- **Horizontal** and **Vertical**: where the target stays on screen.
+- **Zoom**: automatic uses the smallest zoom that shows no black border, up to 300%. The farther the target
+  goes from the center, the more zoom it takes: 10% of the width needs 125%, 20% needs 167%. 4K footage in a
+  1080p sequence has room to spare.
+- **Suavização** (smoothing): at zero the target is locked; higher values feel like a camera following it.
+- **Travar tamanho** and **Travar inclinação** (lock size and tilt): the target stays as it is on the
+  playhead frame.
+
+The bright part of the image in the panel is what will be on screen.
+
 **To undo, use the Restaurar button, not Ctrl+Z:** Premiere doesn't add these keyframes to its
 history. Keyframes you made by hand are only overwritten after you confirm. Restaurar brings back
 their times and values, but the easing comes back as linear.
 
 ### Limits
 
-- Windows only. One target at a time. No perspective (corner pin) tracking or stabilization.
+- Windows only. One target at a time. No perspective (corner pin) tracking.
 - Clips with speed other than 100% are refused.
 - Tracking is tied to the sequence time: if you move the footage on the timeline, load it again.
+- Centering needs footage without Motion keyframes when the range is loaded. To put a graphic on footage that
+  is already centered, load the range and track again.
 - If the target rotates or grows **while hidden**, that part can't be measured.
 
 ## Privacy and files

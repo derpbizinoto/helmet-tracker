@@ -2,10 +2,11 @@
 
 [English](README.md) · **Português**
 
-versão **1.0.0** · referência: **Premiere Pro 26.5 no Windows**
+versão **1.1.0** · referência: **Premiere Pro 26.5 no Windows**
 
 Rastreia algo no seu vídeo e faz um texto, imagem ou MOGRT acompanhar: posição, escala e rotação
-viram keyframes no efeito Movimento do próprio clipe.
+viram keyframes no efeito Movimento do próprio clipe. Também faz o contrário: move o vídeo para um rosto
+ou objeto ficar parado no centro da tela.
 
 Gratuito e de código aberto ([licença MIT](LICENSE)).
 
@@ -43,15 +44,30 @@ Ainda não foi testado em um computador que nunca teve Python.
 Posição, escala e rotação ligam e desligam separadamente. Há suavização opcional, com prévia, e
 redução opcional de keyframes, com erro máximo em pixels.
 
+### Centralizar alvo
+
+Para manter um rosto ou objeto parado na tela, rastreie-o e escolha **Centralizar alvo** no cartão
+Aplicar. Selecione na timeline o **vídeo rastreado** e clique em **Aplicar**.
+
+- **Horizontal** e **Vertical**: onde o alvo fica na tela.
+- **Zoom**: o automático usa o menor que não mostra borda preta, até 300%. Quanto mais longe do centro o alvo
+  vai, maior o zoom: 10% da largura pedem 125%, e 20% pedem 167%. Vídeo em 4K numa sequência 1080p tem sobra.
+- **Suavização**: no zero, o alvo fica travado; com mais, parece uma câmera acompanhando.
+- **Travar tamanho** e **Travar inclinação**: o alvo fica como está no frame do playhead.
+
+A parte clara da imagem no painel é o que vai aparecer na tela.
+
 **Para desfazer, use o botão Restaurar, não Ctrl+Z:** o Premiere não põe esses keyframes no
 histórico. Keyframes feitos por você só são sobrescritos depois que você confirma. O Restaurar devolve
 os tempos e valores deles, mas o easing volta como linear.
 
 ### Limites
 
-- Só Windows. Um alvo por vez. Sem tracking de perspectiva (corner pin) nem estabilização.
+- Só Windows. Um alvo por vez. Sem tracking de perspectiva (corner pin).
 - Clipes com velocidade diferente de 100% são recusados.
 - O tracking fica preso ao tempo da sequência: se mover o vídeo na timeline, carregue de novo.
+- Centralizar pede um vídeo sem keyframes de Movimento ao carregar o trecho. Para pôr um gráfico sobre um vídeo
+  já centralizado, carregue o trecho e rastreie de novo.
 - Se o alvo girar ou crescer **enquanto está coberto**, essa parte não é medida.
 
 ## Privacidade e arquivos

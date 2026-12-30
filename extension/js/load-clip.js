@@ -90,6 +90,7 @@ var LoadClip = (function () {
         }).then(function (r) {
             range.exportMs = r.ms;
             range.exportRaw = r.raw;
+            range.videos = r.videos; // como cada vídeo estava montado: o Centralizar alvo usa
             if (!fs.existsSync(video) || !fs.statSync(video).size) {
                 throw new Error("O Premiere terminou, mas o arquivo não apareceu. Retorno: " + r.raw + "\nEsperado em: " + video +
                     "\nNa pasta: " + (fs.readdirSync(folder).join(", ") || "(vazia)"));

@@ -4,6 +4,11 @@
 //   k     = escala_alvo(f) / escala_alvo(r)          C = posição do alvo   r = frame de referência
 //   theta = rotação_alvo(f) − rotação_alvo(r)        P, S, A = posição, escala e rotação do gráfico
 //   P(f) = C(f) + k · R(theta) · (P(r) − C(r))       S(f) = S(r) · k       A(f) = A(r) + theta
+//
+// Centralizar alvo é o contrário: o vídeo se move para o alvo ficar parado no ponto D da tela.
+//   P0, S0, A0 = valores do vídeo quando o trecho foi exportado (é onde C foi medido)
+//   k = zoom, dividido pelo tamanho do alvo se ele for travado · theta = menos o giro do alvo, se travado
+//   P(f) = D − k · R(theta) · (C(f) − P0)             S(f) = S0 · k         A(f) = A0 + theta
 
 var Motion = (function () {
     var rotate = (typeof TrackModel !== "undefined" ? TrackModel : require("./track-model.js")).rotate;
@@ -106,17 +111,100 @@ var Motion = (function () {
     // Os keyframes de cada propriedade ligada, só em frames rastreados e entre from e to.
     // Devolve { position: [{ f, v }], … } com a posição em pixels da sequência.
     function keyframes(s, r, base, use, from, to, tolerance) {
+        return pick(s, r, function (f) { return valueAt(s, r, base, use, f); }, use, from, to, tolerance, Math.abs(base.scale), EDGE_RADIUS);
+    }
+
+    // size: escala que corresponde a "radius" pixels, para medir em pixels o erro de escala e rotação
+    function pick(s, r, valueOf, use, from, to, tolerance, size, radius) {
         var all = { position: [], scale: [], rotation: [] };
         for (var i = 0; i < s.x.length; i++) {
             var f = s.first + i;
             if (!s.good[i] || f < from || f > to) continue;
-            var v = valueAt(s, r, base, use, f);
+            var v = valueOf(f);
             for (var c in all) all[c].push({ f: f, v: v[c] });
         }
-        var size = Math.max(Math.abs(base.scale), 1e-6), out = {};
+        var out = {};
+        size = Math.max(size, 1e-6);
         if (use.position) out.position = reduce(all.position, tolerance, r, mixPoint, function (a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1]); });
-        if (use.scale) out.scale = reduce(all.scale, tolerance, r, mixNumber, function (a, b) { return Math.abs(a - b) / size * EDGE_RADIUS; });
-        if (use.rotation) out.rotation = reduce(all.rotation, tolerance, r, mixNumber, function (a, b) { return Math.abs(a - b) * Math.PI / 180 * EDGE_RADIUS; });
+        if (use.scale) out.scale = reduce(all.scale, tolerance, r, mixNumber, function (a, b) { return Math.abs(a - b) / size * radius; });
+        if (use.rotation) out.rotation = reduce(all.rotation, tolerance, r, mixNumber, function (a, b) { return Math.abs(a - b) * Math.PI / 180 * radius; });
+        return out;
+    }
+
+    // ---------- centralizar alvo ----------
+    // c: { base: { x, y, scale, rotation }   o vídeo como estava na exportação
+    //      at: { x, y }                      onde o alvo fica na tela
+    //      frame: { w, h }                   tamanho da sequência
+    //      lock: { scale, rotation }, ref    ref: frame em que tamanho e giro ficam como são }
+
+    // Tamanho e giro que o vídeo recebe no frame f, além do zoom.
+    function counter(s, c, f) {
+        var i = f - s.first, j = c.ref - s.first;
+        return {
+            k: c.lock.scale ? Math.exp(s.logScale[j] - s.logScale[i]) : 1,
+            theta: c.lock.rotation ? s.rotation[j] - s.rotation[i] : 0
+        };
+    }
+
+    function centerAt(s, c, zoom, f) {
+        var i = f - s.first, m = counter(s, c, f), k = zoom * m.k;
+        var d = rotate((s.x[i] - c.base.x) * k, (s.y[i] - c.base.y) * k, m.theta);
+        return { position: [c.at.x - d.x, c.at.y - d.y], scale: c.base.scale * k, rotation: c.base.rotation + m.theta };
+    }
+
+    function centerKeyframes(s, c, zoom, from, to, tolerance) {
+        return pick(s, c.ref, function (f) { return centerAt(s, c, zoom, f); },
+            { position: true, scale: c.lock.scale, rotation: c.lock.rotation }, from, to, tolerance,
+            Math.abs(c.base.scale) * zoom, Math.hypot(c.frame.w, c.frame.h) / 2);
+    }
+
+    // Os 4 cantos da tela, com folga "margin", a partir do ponto onde o alvo fica, desfeitos o giro e o tamanho.
+    function cornersFrom(s, c, f, margin) {
+        var m = counter(s, c, f), l = -margin - c.at.x, t = -margin - c.at.y, r = c.frame.w + margin - c.at.x, b = c.frame.h + margin - c.at.y;
+        return [[l, t], [r, t], [r, b], [l, b]].map(function (p) { return rotate(p[0] / m.k, p[1] / m.k, -m.theta); });
+    }
+
+    // O pedaço da imagem exportada que vai aparecer na tela no frame f: 4 cantos em pixels da sequência.
+    function visibleAt(s, c, zoom, f) {
+        var i = f - s.first;
+        return cornersFrom(s, c, f, 0).map(function (v) { return { x: s.x[i] + v.x / zoom, y: s.y[i] + v.y / zoom }; });
+    }
+
+    // Onde há imagem, no sistema da sequência durante a exportação: um retângulo { x0, y0, x1, y1 }
+    // girado "rotation" em torno da origem (ox, oy). size: tamanho da mídia, ou null.
+    // Com "Scale to Frame Size" o Premiere ajusta a mídia ao quadro antes da escala, e a API não diz se está
+    // ligado: vale o MENOR dos dois tamanhos que cubra a tela. known = false: não dá para saber, vale o quadro.
+    function imageBox(base, anchor, size, frame) {
+        var whole = { ox: 0, oy: 0, rotation: 0, x0: 0, y0: 0, x1: frame.w, y1: frame.h, known: false };
+        if (!size) return whole;
+        var fit = Math.min(frame.w / size.w, frame.h / size.h);
+        var found = [1, fit].map(function (q) {
+            var w = size.w * q * base.scale / 100, h = size.h * q * base.scale / 100;
+            return { ox: base.x, oy: base.y, rotation: base.rotation, x0: -anchor.x * w, y0: -anchor.y * h, x1: (1 - anchor.x) * w, y1: (1 - anchor.y) * h, known: true };
+        }).filter(function (b) {
+            return [[0, 0], [frame.w, 0], [frame.w, frame.h], [0, frame.h]].every(function (p) {
+                var q = rotate(p[0] - b.ox, p[1] - b.oy, -b.rotation);
+                return q.x >= b.x0 - 2 && q.x <= b.x1 + 2 && q.y >= b.y0 - 2 && q.y <= b.y1 + 2;
+            });
+        }).sort(function (a, b) { return (a.x1 - a.x0) - (b.x1 - b.x0); });
+        return found[0] || whole;
+    }
+
+    // Zoom mínimo de cada frame rastreado entre from e to para não aparecer borda.
+    // [{ f, zoom }]; Infinity = o alvo está na borda da imagem e zoom nenhum resolve.
+    function zoomNeeds(s, c, box, from, to, margin) {
+        var out = [];
+        for (var i = 0; i < s.x.length; i++) {
+            var f = s.first + i;
+            if (!s.good[i] || f < from || f > to) continue;
+            var a = rotate(s.x[i] - box.ox, s.y[i] - box.oy, -box.rotation), t = 1; // t = 1 / zoom
+            cornersFrom(s, c, f, margin).forEach(function (v) {
+                var b = rotate(v.x, v.y, -box.rotation);
+                if (b.x) t = Math.min(t, ((b.x > 0 ? box.x1 : box.x0) - a.x) / b.x);
+                if (b.y) t = Math.min(t, ((b.y > 0 ? box.y1 : box.y0) - a.y) / b.y);
+            });
+            out.push({ f: f, zoom: t > 0 ? 1 / t : Infinity });
+        }
         return out;
     }
 
@@ -131,7 +219,8 @@ var Motion = (function () {
 
     return {
         series: series, smooth: smooth, maxDistance: maxDistance, isGood: isGood, valueAt: valueAt,
-        keyframes: keyframes, between: between
+        keyframes: keyframes, between: between,
+        centerAt: centerAt, centerKeyframes: centerKeyframes, visibleAt: visibleAt, imageBox: imageBox, zoomNeeds: zoomNeeds
     };
 })();
 

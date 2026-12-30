@@ -42,7 +42,8 @@ var Harness = (function () {
         };
         var TPS = 254016000000, timebase = Math.round(TPS / info.probe.fps);
         Harness.clip = {
-            range: { sequenceID: "bancada", sequenceName: "Bancada", width: info.probe.width, height: info.probe.height, ticksPerSecond: String(TPS), timebase: String(timebase), inTicks: String(20 * timebase), outTicks: "0", frames: info.probe.frameCount, inTimecode: "?", outTimecode: "?", warnings: [] },
+            range: { sequenceID: "bancada", sequenceName: "Bancada", width: info.probe.width, height: info.probe.height, ticksPerSecond: String(TPS), timebase: String(timebase), inTicks: String(20 * timebase), outTicks: "0", frames: info.probe.frameCount, inTimecode: "?", outTimecode: "?", warnings: [],
+                videos: [{ name: "trecho.mp4", track: 0, start: "0", end: String(1e6 * timebase), inPoint: "0", hidden: false, graphic: false, keyed: false, position: [0.5, 0.5], scale: 100, rotation: 0, anchor: [0.5, 0.5], size: { w: info.probe.width, h: info.probe.height } }] },
             probe: info.probe, folder: info.folder, video: info.folder + "\\trecho.mp4", problems: [],
             frameUrl: function (k) { return "/quadros/f" + ("00000" + k).slice(-6) + ".jpg"; }
         };

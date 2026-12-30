@@ -542,6 +542,7 @@ button {
 
 .checks { margin-top: var(--space-3); }
 .sliders { margin-top: var(--space-4); }
+.zoom-row { margin-top: var(--space-2); }
 input[type="range"] {
     -webkit-appearance: none;
     width: 100%;
