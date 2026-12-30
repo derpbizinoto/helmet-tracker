@@ -208,6 +208,34 @@ var Motion = (function () {
         return out;
     }
 
+    // Evitar borda: outra série, em que o ponto levado ao destino se afasta do alvo só o necessário para a
+    // imagem continuar cobrindo a tela. No sistema da imagem isso é um limite simples em cada eixo.
+    // Devolve { series, fit, off }: fit = zoom mínimo para caber em todos os frames (abaixo dele sobra borda,
+    // dividida entre os dois lados) · off = [{ f, distance }], quanto o alvo sai do destino, em pixels da tela.
+    function keepCovered(s, c, box, zoom, from, to, margin) {
+        var out = { first: s.first, good: s.good, gaps: s.gaps, x: s.x.slice(), y: s.y.slice(), logScale: s.logScale, rotation: s.rotation };
+        var fit = 0, off = [];
+        function shift(a, v, lo, hi) {
+            var min = Math.min.apply(null, v), max = Math.max.apply(null, v);
+            fit = Math.max(fit, (max - min) / (hi - lo));
+            var least = lo - a - min / zoom, most = hi - a - max / zoom;
+            return least > most ? (least + most) / 2 : Math.min(most, Math.max(least, 0));
+        }
+        for (var i = 0; i < s.x.length; i++) {
+            var f = s.first + i;
+            if (!s.good[i] || f < from || f > to) continue;
+            var a = rotate(s.x[i] - box.ox, s.y[i] - box.oy, -box.rotation);
+            var v = cornersFrom(s, c, f, margin).map(function (p) { return rotate(p.x, p.y, -box.rotation); });
+            var dx = shift(a.x, v.map(function (p) { return p.x; }), box.x0, box.x1);
+            var dy = shift(a.y, v.map(function (p) { return p.y; }), box.y0, box.y1);
+            var d = rotate(dx, dy, box.rotation);
+            out.x[i] += d.x;
+            out.y[i] += d.y;
+            off.push({ f: f, distance: Math.hypot(dx, dy) * zoom * counter(s, c, f).k });
+        }
+        return { series: out, fit: fit, off: off };
+    }
+
     // Valor entre keyframes, como o Premiere deve calcular (reta; parado antes do 1º e depois do último).
     function between(keys, f) {
         if (f <= keys[0].f) return keys[0].v;
@@ -220,7 +248,7 @@ var Motion = (function () {
     return {
         series: series, smooth: smooth, maxDistance: maxDistance, isGood: isGood, valueAt: valueAt,
         keyframes: keyframes, between: between,
-        centerAt: centerAt, centerKeyframes: centerKeyframes, visibleAt: visibleAt, imageBox: imageBox, zoomNeeds: zoomNeeds
+        centerAt: centerAt, centerKeyframes: centerKeyframes, visibleAt: visibleAt, imageBox: imageBox, zoomNeeds: zoomNeeds, keepCovered: keepCovered
     };
 })();
 

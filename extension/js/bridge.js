@@ -10,7 +10,7 @@
 var Bridge = (function () {
 
     // Deve ser igual a VERSION em jsx/host.jsx (detecta instalação misturada).
-    var CLIENT_VERSION = "1.1.0";
+    var CLIENT_VERSION = "1.1.1";
 
     var FUNCTIONS = ["ping", "inspect", "snapshot", "applyTest", "restore", "rangeInfo", "exportRange", "goTo",
         "target", "applyStart", "applyKeys", "applyFinish"];

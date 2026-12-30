@@ -1,12 +1,14 @@
 # Histórico de mudanças — Helmet Tracker
 
-## 1.1.0 — 2026-12-30 · Centralizar alvo
+## 1.1.1 — 2026-12-30 · Centralizar alvo
 
 - **Centralizar alvo**: o próprio vídeo se move para o alvo (um rosto, por exemplo) ficar parado no
   centro da tela ou em outro ponto escolhido.
-- **Zoom automático**: o menor que não deixa aparecer borda preta, ou manual, com aviso de borda.
+- **Zoom** automático (até 200%) ou manual.
+- **Evitar borda preta**: perto da beirada o vídeo para no limite, e o alvo sai do centro só o necessário.
 - **Travar tamanho e inclinação** do alvo, opcionais. Suavização maior, para parecer uma câmera acompanhando.
 - A prévia mostra, na imagem, o que vai aparecer na tela antes de aplicar.
+- A 1.1.0 foi só de teste e não foi publicada.
 - Trackings salvos na 1.0.0 continuam abrindo, mas para centralizar é preciso carregar o trecho de novo.
 
 ## 1.0.0 — 2026-12-23 · Primeira versão

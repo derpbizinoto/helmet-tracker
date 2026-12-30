@@ -2,7 +2,7 @@
 
 **English** · [Português](README.pt-BR.md)
 
-version **1.1.0** · reference: **Premiere Pro 26.5 on Windows**
+version **1.1.1** · reference: **Premiere Pro 26.5 on Windows**
 
 Tracks something in your footage and makes a text, image or MOGRT follow it: position, scale and
 rotation become keyframes on the clip's own Motion effect. It also does the opposite: moves the footage
@@ -50,9 +50,12 @@ To keep a face or object still on screen, track it and choose **Centralizar alvo
 Select the **footage you tracked** on the timeline and click **Aplicar**.
 
 - **Horizontal** and **Vertical**: where the target stays on screen.
-- **Zoom**: automatic uses the smallest zoom that shows no black border, up to 300%. The farther the target
+- **Zoom**: automatic uses the smallest zoom that keeps the target still, up to 200%. The farther the target
   goes from the center, the more zoom it takes: 10% of the width needs 125%, 20% needs 167%. 4K footage in a
   1080p sequence has room to spare.
+- **Evitar borda preta** (avoid black borders): when the target gets close to the edge, the footage stops at its
+  limit and the target leaves the center only as much as needed. When off, the target always stays centered
+  and the panel warns where borders will show.
 - **Suavização** (smoothing): at zero the target is locked; higher values feel like a camera following it.
 - **Travar tamanho** and **Travar inclinação** (lock size and tilt): the target stays as it is on the
   playhead frame.

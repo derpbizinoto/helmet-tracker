@@ -2,7 +2,7 @@
 
 [English](README.md) · **Português**
 
-versão **1.1.0** · referência: **Premiere Pro 26.5 no Windows**
+versão **1.1.1** · referência: **Premiere Pro 26.5 no Windows**
 
 Rastreia algo no seu vídeo e faz um texto, imagem ou MOGRT acompanhar: posição, escala e rotação
 viram keyframes no efeito Movimento do próprio clipe. Também faz o contrário: move o vídeo para um rosto
@@ -50,8 +50,10 @@ Para manter um rosto ou objeto parado na tela, rastreie-o e escolha **Centraliza
 Aplicar. Selecione na timeline o **vídeo rastreado** e clique em **Aplicar**.
 
 - **Horizontal** e **Vertical**: onde o alvo fica na tela.
-- **Zoom**: o automático usa o menor que não mostra borda preta, até 300%. Quanto mais longe do centro o alvo
+- **Zoom**: o automático usa o menor que mantém o alvo parado, até 200%. Quanto mais longe do centro o alvo
   vai, maior o zoom: 10% da largura pedem 125%, e 20% pedem 167%. Vídeo em 4K numa sequência 1080p tem sobra.
+- **Evitar borda preta**: se o alvo chega perto da beirada, o vídeo para no limite e o alvo sai do centro só o
+  necessário. Desligada, o alvo fica sempre no centro, e o painel avisa onde vai aparecer borda.
 - **Suavização**: no zero, o alvo fica travado; com mais, parece uma câmera acompanhando.
 - **Travar tamanho** e **Travar inclinação**: o alvo fica como está no frame do playhead.
 

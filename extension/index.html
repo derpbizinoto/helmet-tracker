@@ -147,10 +147,13 @@
             <div class="field last sliders">
                 <div class="field-head"><label>Zoom</label><span id="zoomValue" class="value"></span></div>
                 <div class="segmented">
-                    <label title="O menor zoom que não deixa aparecer borda preta"><input type="radio" name="zoomMode" id="zoomAuto" checked /><span>Automático</span></label>
+                    <label title="O menor zoom que mantém o alvo parado sem borda preta, com limite para não estragar a imagem"><input type="radio" name="zoomMode" id="zoomAuto" checked /><span>Automático</span></label>
                     <label title="Você escolhe, e o painel avisa se aparecer borda preta"><input type="radio" name="zoomMode" id="zoomManual" /><span>Manual</span></label>
                 </div>
                 <div id="zoomRow" class="zoom-row" hidden><input type="range" id="zoom" min="100" max="300" step="1" value="120" aria-label="Zoom manual" /></div>
+                <div class="segmented checks">
+                    <label title="Perto da beirada o vídeo para no limite, e o alvo sai um pouco do ponto escolhido"><input type="checkbox" id="avoidEdge" checked /><span>Evitar borda preta</span></label>
+                </div>
             </div>
             <div class="segmented checks">
                 <label title="O alvo mantém o tamanho que tem no frame do playhead"><input type="checkbox" id="lockSize" /><span>Travar tamanho</span></label>

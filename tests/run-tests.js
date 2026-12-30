@@ -1013,6 +1013,32 @@ test("zoom automático: é o menor que não mostra borda, conferido canto por ca
     assert.strictEqual(Mo.zoomNeeds(edge, c, whole, 0, 0, 0)[0].zoom, Infinity);
 });
 
+test("evitar borda: nunca mostra borda, e o alvo só sai do lugar o mínimo necessário", () => {
+    // passeio que chega a 30 px da beirada
+    const far = (f) => ({ x: 960 + 930 * Math.sin(f / 19), y: 540 + 300 * Math.cos(f / 13), scale: 1 + 0.2 * Math.sin(f / 25), rotation: 10 * Math.sin(f / 19) });
+    const s = Mo.series(120, far, 1, 1);
+    for (let bits = 0; bits < 4; bits++) for (const tilt of [0, 4]) {
+        const c = setup({ base: { x: 960, y: 540, scale: 60, rotation: tilt }, scale: bits & 1, rotation: bits & 2 });
+        const box = Mo.imageBox(c.base, { x: 0.5, y: 0.5 }, { w: 3840, h: 2160 }, FRAME), w = 3840 * 0.3, h = 2160 * 0.3;
+        const zoom = Math.max(1.5, Mo.keepCovered(s, c, box, 1, 0, 119, 0).fit), kept = Mo.keepCovered(s, c, box, zoom, 0, 119, 0);
+        let moved = 0;
+        for (let f = 0; f < 120; f++) {
+            const now = asMotion(Mo.centerAt(kept.series, c, zoom, f));
+            const reach = [[0, 0], [1920, 0], [1920, 1080], [0, 1080]].map((p) => seen({ x: p[0], y: p[1] }, now, { x: 0, y: 0, scale: 60, rotation: 0 }));
+            const mx = Math.max(...reach.map((q) => Math.abs(q.x))), my = Math.max(...reach.map((q) => Math.abs(q.y)));
+            assert.ok(mx <= w + 1e-6 && my <= h + 1e-6, "borda no frame " + f);
+            const p = seen(far(f), c.base, now), d = Math.hypot(p.x - 960, p.y - 540);
+            near(d, kept.off[f].distance, 1e-6);
+            // se saiu do lugar, a imagem está encostada na beirada: não dava para sair menos
+            if (d > 1e-6) { moved++; assert.ok(Math.abs(mx - w) < 1e-6 || Math.abs(my - h) < 1e-6, "saiu à toa no frame " + f); }
+        }
+        assert.ok(moved > 5 && moved < 115, moved + " frames");
+    }
+    // imagem do tamanho exato da tela e zoom 100%: o vídeo não tem para onde ir
+    const c = setup({ base: { x: 960, y: 540, scale: 100, rotation: 0 } }), k = Mo.keepCovered(s, c, Mo.imageBox(c.base, { x: 0.5, y: 0.5 }, null, FRAME), 1, 0, 119, 1);
+    for (let f = 0; f < 120; f++) nearObj(asMotion(Mo.centerAt(k.series, c, 1, f)), { x: 960, y: 540 }, 1e-9);
+});
+
 test("o que o painel mostra claro é o que aparece na tela", () => {
     const s = Mo.series(120, face, 1, 1), c = setup({ scale: true, rotation: true });
     for (const f of [0, 30, 77]) {
@@ -1091,6 +1117,29 @@ test("centralizar: zoom manual pequeno avisa da borda; pedaço cortado depois fu
     assert.strictEqual(b.P.position.keys.size, 29);
     near(b.P.scale.v, 100, 1e-9);
     for (const f of [15, 30, 49]) nearObj(targetOnScreen(b, f, { x: 960, y: 540, scale: 100, rotation: 0 }), { x: 960, y: 540 }, 1e-6);
+    b.done();
+});
+
+test("evitar borda no painel: automático até 200%, sem borda, e diz quando o alvo sai do centro", async () => {
+    const b = await applyBench({ video: { ...VIDEO, info: "1920 x 1080 (1.0)", scale: 100 } });
+    // sem evitar: o alvo a 460 px da esquerda pede 209%
+    b.el("avoidEdge").checked = true; b.el("avoidEdge").onchange();
+    const inside = () => { const z = b.P.scale.v / 100; for (let f = 10; f < 50; f++) {
+        const p = b.at("position", f), x = p[0] * 1920, y = p[1] * 1080;
+        assert.ok(x - 960 * z <= 1e-6 && x + 960 * z >= 1920 - 1e-6 && y - 540 * z <= 1e-6 && y + 540 * z >= 1080 - 1e-6, "borda no frame " + f);
+    } };
+    assert.strictEqual(b.el("zoomValue").textContent, "automático · 200%");
+    await b.click("btnApplyMotion");
+    near(b.P.scale.v, 200, 1e-9); inside();
+    assert.match(b.el("noticeText").textContent, /sai do ponto escolhido em \d+ de 34 frames/);
+    assert.doesNotMatch(b.el("noticeText").textContent, /Vai aparecer|diferenças/);
+    for (const [zoom, tolerance] of [["100", "0"], ["130", "2"]]) {
+        b.el("zoomAuto").checked = false; b.el("zoom").value = zoom; b.el("tolerance").value = tolerance; b.el("zoom").oninput();
+        assert.doesNotMatch(b.el("applyInfo").textContent, /Vai aparecer/);
+        await b.click("btnApplyMotion");
+        near(b.P.scale.v, Number(zoom), 1e-9); inside();
+        assert.doesNotMatch(b.el("noticeText").textContent, /Vai aparecer|diferenças/);
+    }
     b.done();
 });
 

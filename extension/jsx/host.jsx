@@ -25,7 +25,7 @@
 var HelmetTracker = (function () {
 
     // Deve ser igual a Bridge.CLIENT_VERSION em js/bridge.js.
-    var VERSION = "1.1.0";
+    var VERSION = "1.1.1";
 
     var TICKS_PER_SECOND = 254016000000; // constante fixa do Premiere [DOC]
 

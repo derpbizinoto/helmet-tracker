@@ -12,10 +12,11 @@ var Apply = (function () {
     var NAMES = { position: "Posição", scale: "Escala", rotation: "Rotação" };
     var CHECKS = { position: "usePosition", scale: "useScale", rotation: "useRotation" };
 
-    var MAX_AUTO_ZOOM = 3; // o automático para em 300%: acima disso a imagem já não presta
+    var MAX_AUTO_ZOOM = 3;  // o automático para em 300%: acima disso a imagem já não presta
+    var CALM_AUTO_ZOOM = 2; // evitando a borda, não precisa ir além de 200%: o alvo sai do centro um pouco
 
     var cache = null; // última série calculada: { track, amount, raw, smooth }
-    var needs = null; // últimas contas de zoom: { key, series, list }
+    var centered = null; // última centralização calculada: { key, series, result }
 
     // ---------- opções e prévia ----------
 
@@ -26,6 +27,7 @@ var Apply = (function () {
         // ao centralizar, as três propriedades são gravadas: posição com keyframes, as outras com ou sem
         if (center) use = { position: true, scale: $("lockSize").checked === true, rotation: $("lockTilt").checked === true };
         return { center: center, at: { x: Number($("centerX").value) / 100, y: Number($("centerY").value) / 100 },
+            avoid: $("avoidEdge").checked === true,
             zoom: $("zoomAuto").checked === true ? 0 : Number($("zoom").value) / 100, // 0 = automático
             use: use, smoothing: Number($("smoothing").value) || 0, tolerance: Number($("tolerance").value) || 0 };
     }
@@ -68,23 +70,51 @@ var Apply = (function () {
         var box = Motion.imageBox(c.base, { x: video.anchor[0], y: video.anchor[1] }, size, frame);
         // folga: o que a redução de keyframes pode errar (em posição, escala e rotação) e 1 px de curva do Premiere
         var margin = 1 + o.tolerance * (o.use.scale || o.use.rotation ? 3 : 1);
-        var key = JSON.stringify([c, box, span, margin]);
-        if (!needs || needs.key !== key || needs.series !== s) needs = { key: key, series: s, list: Motion.zoomNeeds(s, c, box, span.from, span.to, margin) };
-        var most = needs.list.reduce(function (m, n) { return Math.max(m, n.zoom); }, 1);
+        var key = JSON.stringify([c, box, span, margin, o.zoom, o.avoid]);
+        if (centered && centered.key === key && centered.series === s) return centered.result;
+        function worst(list) { return list.reduce(function (m, n) { return Math.max(m, n.zoom); }, 1); }
         // para cima, em décimos de 1%: arredondar para baixo mostraria a borda
-        var zoom = o.zoom || Math.min(MAX_AUTO_ZOOM, Math.ceil(most * 1000 - 1e-6) / 1000);
-        return { c: c, known: box.known, zoom: zoom, most: most, bare: needs.list.filter(function (n) { return n.zoom > zoom + 1e-6; }) };
+        function roundUp(z) { return Math.ceil(z * 1000 - 1e-6) / 1000; }
+        var list = Motion.zoomNeeds(s, c, box, span.from, span.to, margin), most = worst(list), series = s, off = [], zoom = o.zoom;
+        if (o.avoid) {
+            if (!zoom) {
+                // o que centraliza sempre, até 200%; mais que isso só se a imagem nem couber na tela
+                var fit = Motion.keepCovered(s, c, box, 1, span.from, span.to, margin).fit;
+                zoom = roundUp(Math.min(MAX_AUTO_ZOOM, Math.max(fit, Math.min(CALM_AUTO_ZOOM, most))));
+            }
+            var kept = Motion.keepCovered(s, c, box, zoom, span.from, span.to, margin);
+            series = kept.series;
+            off = kept.off.filter(function (n) { return n.distance > 2; });
+            // sem a folga: com zoom de 100% ela não cabe, mas também não há borda
+            list = Motion.zoomNeeds(series, c, box, span.from, span.to, 0);
+            most = kept.fit;
+        } else if (!zoom) zoom = Math.min(MAX_AUTO_ZOOM, roundUp(most));
+        var result = {
+            c: c, series: series, known: box.known, zoom: zoom, most: most, off: off, total: list.length,
+            bare: list.filter(function (n) { return n.zoom > zoom + 1e-6; })
+        };
+        centered = { key: key, series: s, result: result };
+        return result;
+    }
+
+    // O que evitar a borda custou, ou "".
+    function offText(z) {
+        if (!z.off.length) return "";
+        var far = z.off.reduce(function (a, b) { return b.distance > a.distance ? b : a; });
+        return "Para não aparecer borda preta, o alvo sai do ponto escolhido em " + z.off.length + " de " + plural(z.total, "frame", "frames") +
+            " (mais longe no frame " + far.f + "). Mais zoom diminui isso.";
     }
 
     function percent(z) { return px(z * 100) + "%"; }
 
     // Aviso de borda preta, ou "".
-    function bareText(z, auto) {
+    function bareText(z, o) {
         if (!z.bare.length) return "";
         var worst = z.bare.reduce(function (a, b) { return b.zoom > a.zoom ? b : a; });
         return "Vai aparecer borda preta em " + plural(z.bare.length, "frame", "frames") + " (a pior no frame " + worst.f + "). " +
-            (z.most === Infinity ? "O alvo chega à borda da imagem: nenhum zoom resolve. Mude a posição na tela ou corte esse pedaço."
-                : "Para sumir, o zoom precisa ser " + percent(Math.ceil(z.most * 100) / 100) + (auto ? ", e o automático para em " + percent(MAX_AUTO_ZOOM) + ". Use mais suavização ou mude a posição na tela." : "."));
+            (z.most === Infinity ? "O alvo chega à borda da imagem, e nenhum zoom resolve."
+                : "Para sumir, o zoom precisa ser " + percent(Math.ceil(z.most * 100) / 100) + (o.zoom ? "." : ", e o automático para em " + percent(MAX_AUTO_ZOOM) + ".")) +
+            (o.avoid ? "" : " Ou ligue Evitar borda preta.");
     }
 
     // Centralização do vídeo que está na tela no frame f, para mostrar antes de aplicar. null = sem prévia.
@@ -95,9 +125,7 @@ var Apply = (function () {
         // tamanho e giro travados: ao aplicar, a referência é o playhead; aqui, o frame na tela
         var ref = o.use.scale || o.use.rotation ? f : s.first;
         if (!Motion.isGood(s, ref)) return null;
-        var z = centering(s, video, clip.range, o, ref, span);
-        z.series = s;
-        return z;
+        return centering(s, video, clip.range, o, ref, span);
     }
 
     // Para o visualizador, em pixels do VÍDEO: o caminho suavizado (at) e, ao centralizar, o que vai
@@ -110,7 +138,7 @@ var Apply = (function () {
         var z = o.center && Motion.isGood(s, f) ? centerPreview(track, clip, o, f) : null;
         return {
             first: s.first, length: s.x.length,
-            view: z && Motion.visibleAt(s, z.c, z.zoom, f).map(function (p) { return { x: p.x * sx, y: p.y * sy }; }),
+            view: z && Motion.visibleAt(z.series, z.c, z.zoom, f).map(function (p) { return { x: p.x * sx, y: p.y * sy }; }),
             at: !o.smoothing ? null : function (f) { var i = f - s.first; return i >= 0 && i < s.x.length ? { x: s.x[i] * sx, y: s.y[i] * sy } : null; }
         };
     }
@@ -149,7 +177,7 @@ var Apply = (function () {
                 var z = centerPreview(st.track, st.clip, o, st.frame);
                 if (z) {
                     if (!o.zoom) $("zoomValue").textContent = "automático · " + percent(z.zoom);
-                    lines.push("A parte clara da imagem é o que vai aparecer na tela" + (o.use.scale || o.use.rotation ? ", se você aplicar com o playhead neste frame." : "."), bareText(z, !o.zoom));
+                    lines.push("A parte clara da imagem é o que vai aparecer na tela" + (o.use.scale || o.use.rotation ? ", se você aplicar com o playhead neste frame." : "."), offText(z), bareText(z, o));
                 } else lines.push("Sem prévia neste frame.");
             }
             if (s.raw.gaps.length) {
@@ -233,13 +261,13 @@ var Apply = (function () {
             }
         }
         var z = centering(s, video, r, o, ref, span);
-        var notes = [bareText(z, !o.zoom)];
+        var notes = [offText(z), bareText(z, o)];
         if (!z.known && !o.zoom) notes.push("Não descobri o tamanho original do vídeo: o zoom automático considera só o que aparecia na tela e pode ser maior que o necessário.");
         return planOf(t, st, o, s, span, {
             who: "vídeo", ref: ref, base: z.c.base, zoom: z.zoom, notes: notes.filter(Boolean),
             values: { position: video.position, scale: video.scale * z.zoom, rotation: video.rotation },
-            keys: Motion.centerKeyframes(s, z.c, z.zoom, span.from, span.to, o.tolerance),
-            ideal: function (f) { return Motion.centerAt(s, z.c, z.zoom, f).position; }
+            keys: Motion.centerKeyframes(z.series, z.c, z.zoom, span.from, span.to, o.tolerance),
+            ideal: function (f) { return Motion.centerAt(z.series, z.c, z.zoom, f).position; }
         });
     }
 
@@ -443,7 +471,7 @@ var Apply = (function () {
         redraw();
     }
     ["modeFollow", "modeCenter"].forEach(function (id) { $(id).onchange = changeMode; });
-    ["lockSize", "lockTilt", "zoomAuto", "zoomManual"].forEach(function (id) { $(id).onchange = redraw; });
+    ["lockSize", "lockTilt", "avoidEdge", "zoomAuto", "zoomManual"].forEach(function (id) { $(id).onchange = redraw; });
     ["centerX", "centerY", "zoom"].forEach(function (id) { $(id).oninput = redraw; });
     // a prévia muda o desenho: o tracking.js redesenha e chama o refresh() daqui
     $("smoothing").oninput = redraw;
